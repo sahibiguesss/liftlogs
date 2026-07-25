@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sahib's Lift Log</title>
+<style>
+  :root{
+    --bg: #14161a;
+    --card: #1d2026;
+    --steel: #454b56;
+    --plate: #d6491c;
+    --plate-soft: #e8875f;
+    --text: #eef0f3;
+    --text-dim: #8a909c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding: 40px 20px 80px;
+  }
+  header{
+    max-width: 900px;
+    margin: 0 auto 50px;
+    text-align:center;
+  }
+  h1{
+    font-family: 'Arial Black', sans-serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    letter-spacing: 2px;
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--text), var(--plate-soft));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header p{
+    color: var(--text-dim);
+    margin:0;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+  }
+  .grid{
+    max-width: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+  .card{
+    background: var(--card);
+    border: 1px solid #2a2e36;
+    border-radius: 14px;
+    padding: 22px 22px 26px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:3px;
+    background: linear-gradient(90deg, var(--plate), transparent);
+  }
+  .exercise-name{
+    font-weight:700;
+    font-size: 1.15rem;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .exercise-tag{
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 18px;
+    display:block;
+  }
+  .weights-row{
+    display:flex;
+    gap: 14px;
+    align-items:flex-end;
+    height: 90px;
+  }
+  .plate-stack{
+    display:flex;
+    flex-direction: column-reverse;
+    align-items:center;
+    gap:3px;
+    flex:1;
+  }
+  .plate{
+    width:100%;
+    max-width: 70px;
+    background: linear-gradient(180deg, var(--plate-soft), var(--plate));
+    border-radius: 4px;
+  }
+  .weight-label{
+    font-family: 'Courier New', monospace;
+    font-weight:700;
+    font-size: 1rem;
+    margin-top: 8px;
+    color: var(--text);
+  }
+  .single-bar{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    height:100%;
+  }
+  .bar{
+    width: 60%;
+    background: linear-gradient(180deg, var(--plate-soft), var(--plate));
+    border-radius: 6px 6px 3px 3px;
+  }
+  footer{
+    text-align:center;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    margin-top: 50px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Lift Log</h1>
+  <p>Sahib's current working weights</p>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<footer>Bars scale relative to your heaviest lift · updated manually</footer>
+
+<script>
+  // exercise data: name, tag, list of weights in kg
+  const exercises = [
+    { name: "Hammer Curl", tag: "Biceps", weights: [7.5, 10] },
+    { name: "Lat Pulldown", tag: "Back", weights: [30] },
+    { name: "Four Arm Machine", tag: "Arms", weights: [20, 15] },
+    { name: "Shoulder Cable", tag: "Shoulders", weights: [5] },
+    { name: "Chest Press (Dumbbell)", tag: "Chest", weights: [12.5, 15] },
+  ];
+
+  const allWeights = exercises.flatMap(e => e.weights);
+  const maxWeight = Math.max(...allWeights);
+
+  const grid = document.getElementById('grid');
+
+  exercises.forEach(ex => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const rowsHTML = ex.weights.map(w => {
+      const heightPct = Math.max(20, (w / maxWeight) * 100);
+      if (ex.weights.length === 1) {
+        return `
+          <div class="single-bar">
+            <div class="bar" style="height:${heightPct}%"></div>
+            <div class="weight-label">${w}kg</div>
+          </div>`;
+      }
+      // plate stack: show ~1 plate block per 2.5kg for a chunky visual
+      const plateCount = Math.max(1, Math.round(w / 2.5));
+      const plateHeightPct = heightPct / plateCount;
+      let plates = '';
+      for (let i=0; i<plateCount; i++){
+        plates += `<div class="plate" style="height:${plateHeightPct}%"></div>`;
+      }
+      return `
+        <div class="plate-stack" style="height:100%">
+          <div style="display:flex;flex-direction:column-reverse;height:${heightPct}%;width:100%;gap:3px;">
+            ${plates}
+          </div>
+          <div class="weight-label">${w}kg</div>
+        </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="exercise-name">${ex.name}</div>
+      <span class="exercise-tag">${ex.tag}</span>
+      <div class="weights-row">${rowsHTML}</div>
+    `;
+    grid.appendChild(card);
+  });
+</script>
+
+</body>
+</html>
